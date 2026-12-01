@@ -343,3 +343,47 @@ button.win__ctrl--x:hover { background-color: rgba(9, 9, 9, 0.15); opacity: 1; }
   .hud__back_hint { display: none; }
   .hud__tr { top: 10px; }
 }
+
+/* ---- Two-tone theme: yellow + blue ---- */
+:root { --blue: #2d8cff; --blue-soft: rgba(45, 140, 255, 0.14); --blue-line: rgba(45, 140, 255, 0.45); }
+
+/* windows: yellow title bar, blue frame and glow */
+.win { box-shadow: 0 0 0 1px var(--blue), 0 0 2.2rem rgba(45, 140, 255, 0.32), inset 0 0 2.4rem rgba(45, 140, 255, 0.16); }
+.win--active { box-shadow: 0 0 0 1px var(--blue), 0 0 2.8rem rgba(45, 140, 255, 0.45), inset 0 0 3rem rgba(45, 140, 255, 0.24); }
+.win__top { box-shadow: 0 0 0 1px var(--blue); }
+
+/* list, menu, rows */
+.list__mark { background: var(--blue); }
+.list__btn:hover, .list__btn[aria-current="true"] { background: var(--blue-soft); }
+.menu__btn { border-bottom-color: rgba(45, 140, 255, 0.22); }
+.menu__btn:hover, .menu__btn:focus-visible { background: var(--blue-soft); }
+.menu__num { color: #5d8fd6; }
+.menu__btn:hover .menu__num, .menu__btn:focus-visible .menu__num { color: var(--blue); }
+.menu__btn:hover .menu__sub { color: var(--blue); }
+.row { border-bottom-color: rgba(45, 140, 255, 0.24); }
+.row__num { color: var(--blue); }
+a.row__link:hover { color: var(--acc); }
+.sum__list { color: #aebfd8; }
+
+/* scrollbars, buttons, links, status */
+.win__body--scroll { scrollbar-color: var(--blue) transparent; }
+.win__body--scroll::-webkit-scrollbar-thumb { background: var(--blue); }
+.btn--glass { box-shadow: inset 0 0 0 1px rgba(45, 140, 255, 0.35); }
+.btn--glass:hover { color: #fff; background: rgba(45, 140, 255, 0.22); box-shadow: inset 0 0 0 1px var(--blue), 0 0 1.2rem rgba(45, 140, 255, 0.4); }
+.btn:hover { box-shadow: inset 0 0 0 2px var(--blue); color: #fff; }
+.btn--primary:hover { color: #090909; }
+.hud__cta::before { color: var(--blue); }
+.hud__cta:hover { color: var(--acc); }
+.hud__menu { box-shadow: inset 0 0 0 1px var(--blue-line); }
+.hud__menu button { border-bottom-color: rgba(45, 140, 255, 0.2); }
+.hud__menu button:hover { background: var(--blue-soft); color: #fff; }
+.hud__logo:hover { color: var(--blue); }
+#st-user, #st-probe { color: var(--blue); }
+.status__bars i { background: rgba(45, 140, 255, 0.18); }
+.status__bars i.on { background: var(--acc); box-shadow: 0 0 8px rgba(255, 209, 22, 0.6); }
+.status__bars i.on:nth-child(3n) { background: var(--blue); box-shadow: 0 0 8px rgba(45, 140, 255, 0.7); }
+.hud__dots { background: radial-gradient(circle, rgba(140, 185, 255, 0.24) 1px, transparent 1.4px) 0 0 / 90px 90px; }
+.hud__vignette { background:
+  radial-gradient(ellipse 38% 26% at 50% 92%, rgba(170, 205, 255, 0.16), transparent 70%),
+  radial-gradient(ellipse at center, transparent 40%, rgba(0, 4, 12, 0.85) 100%); }
+::selection { background: var(--blue); color: #fff; }

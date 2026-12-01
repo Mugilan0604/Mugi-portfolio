@@ -429,10 +429,10 @@
     var small = window.innerWidth < 900 || /Mobi|Android/i.test(navigator.userAgent);
     var useBloom = !small && !!(T.EffectComposer && T.UnrealBloomPass && T.RenderPass);
     renderer.setPixelRatio(small ? 1 : Math.min(window.devicePixelRatio || 1, useBloom ? 1.25 : 2));
-    renderer.setClearColor(0x040404, 1);
+    renderer.setClearColor(0x03060b, 1);
     host.appendChild(renderer.domElement);
     var scene = new T.Scene();
-    scene.fog = new T.Fog(0x040404, 28, 135);
+    scene.fog = new T.Fog(0x03060b, 28, 135);
     var camera = new T.PerspectiveCamera(52, 1, 0.1, 400);
 
     var seed = 11;
@@ -442,10 +442,10 @@
 
     /* ---- lighting: dim ambient, a cool key light, and a pale pool on the street ---- */
     scene.add(new T.AmbientLight(0x2a2a2a, 1.0));
-    var key = new T.DirectionalLight(0x9aa4b5, 0.35); key.position.set(-30, 60, 20); scene.add(key);
+    var key = new T.DirectionalLight(0x6d95d8, 0.5); key.position.set(-30, 60, 20); scene.add(key);
     var pool = new T.SpotLight(0xfff0c8, 2.4, 190, 0.5, 0.65, 1);
     pool.position.set(0, 70, 34); pool.target.position.set(0, 0, 18); scene.add(pool); scene.add(pool.target);
-    var chipLight = new T.PointLight(0xffd116, 1.6, 90); chipLight.position.set(WORLD.chips[0], 18, WORLD.chips[2]); scene.add(chipLight);
+    var chipLight = new T.PointLight(0x2d8cff, 2.0, 90); chipLight.position.set(WORLD.chips[0], 18, WORLD.chips[2]); scene.add(chipLight);
     var towerLight = new T.PointLight(0xffd116, 1.8, 80); towerLight.position.set(WORLD.tower[0] + 4, 22, WORLD.tower[2] + 6); scene.add(towerLight);
 
     /* ---- textures (all generated) ---- */
@@ -456,8 +456,8 @@
       for (var wy = 4; wy < 128; wy += 12) for (var wx = 6; wx < 128; wx += 16) {
         b.fillStyle = '#23272c'; b.fillRect(wx, wy, 8, 5);
         var r = rnd();
-        if (r < density) { g.fillStyle = rnd() < 0.2 ? '#fff4c2' : '#ffd116'; g.fillRect(wx, wy, 8, 5); }
-        else if (r < density + 0.08) { g.fillStyle = '#2d2400'; g.fillRect(wx, wy, 8, 5); }
+        if (r < density) { var pick = rnd(); g.fillStyle = pick < 0.15 ? '#e8f3ff' : pick < 0.6 ? '#ffd116' : '#2d8cff'; g.fillRect(wx, wy, 8, 5); }
+        else if (r < density + 0.08) { g.fillStyle = rnd() < 0.5 ? '#2d2400' : '#0a2347'; g.fillRect(wx, wy, 8, 5); }
       }
       for (var v = 0; v < 128; v += 32) { b.fillStyle = '#0c0d0f'; b.fillRect(v, 0, 2, 128); }
       var tb = tex(base), tg = tex(glow);
@@ -469,6 +469,7 @@
     var litMat = wallMat(litPair, 1.7), dimMat = wallMat(dimPair, 1.2);
     var roofMat = new T.MeshLambertMaterial({ color: 0x0a0a0a });
     var glowBox = new T.MeshBasicMaterial({ color: 0xffd116 });
+    var glowBlue = new T.MeshBasicMaterial({ color: 0x2d8cff });
     var stripMat = new T.MeshBasicMaterial({ color: 0x7a6200 });
 
     /* circuit streets: dark base with grey traces, plus an emissive yellow-trace map */
@@ -483,9 +484,9 @@
           else py += (rnd() < 0.5 ? -1 : 1) * Math.floor(1 + rnd() * 6) * 32;
           pts.push([px, py]);
         }
-        var wd = rnd() < 0.3 ? 6 : 2;
-        var layers = [[b, hot ? '#3d3200' : '#34373b', wd + (hot ? 2 : 0)]];
-        if (hot) layers.push([g, '#ffd116', wd]);
+        var wd = rnd() < 0.3 ? 6 : 2, blue = rnd() < 0.45;
+        var layers = [[b, hot ? (blue ? '#0b2a55' : '#3d3200') : '#34373b', wd + (hot ? 2 : 0)]];
+        if (hot) layers.push([g, blue ? '#2d8cff' : '#ffd116', wd]);
         layers.forEach(function (cfg) {
           cfg[0].strokeStyle = cfg[1]; cfg[0].lineWidth = cfg[2]; cfg[0].lineJoin = 'round';
           cfg[0].beginPath(); cfg[0].moveTo(pts[0][0], pts[0][1]);
@@ -493,19 +494,19 @@
           cfg[0].stroke();
         });
         b.fillStyle = '#4a4d52'; b.fillRect(pts[0][0] - 5, pts[0][1] - 5, 10, 10);
-        if (hot) { g.fillStyle = '#ffd116'; g.fillRect(pts[pts.length - 1][0] - 4, pts[pts.length - 1][1] - 4, 8, 8); }
+        if (hot) { g.fillStyle = blue ? '#2d8cff' : '#ffd116'; g.fillRect(pts[pts.length - 1][0] - 4, pts[pts.length - 1][1] - 4, 8, 8); }
       }
       return [tex(base, 12), tex(glow, 12)];
     }
     function floorMat(pair, boost) { return new T.MeshLambertMaterial({ map: pair[0], emissive: 0xffffff, emissiveMap: pair[1], emissiveIntensity: boost }); }
-    function haloTex() {
+    function haloTex(rgb) {
       var c = cv(128, 128), x = c.getContext('2d'), g = x.createRadialGradient(64, 64, 0, 64, 64, 64);
-      g.addColorStop(0, 'rgba(255,209,22,0.9)'); g.addColorStop(0.35, 'rgba(255,209,22,0.25)'); g.addColorStop(1, 'rgba(255,209,22,0)');
+      g.addColorStop(0, 'rgba(' + rgb + ',0.9)'); g.addColorStop(0.35, 'rgba(' + rgb + ',0.25)'); g.addColorStop(1, 'rgba(' + rgb + ',0)');
       x.fillStyle = g; x.fillRect(0, 0, 128, 128); return new T.CanvasTexture(c);
     }
-    var halo = haloTex(), halos = [];
-    function addHalo(parent, x, y, z, size, op) {
-      var sp = new T.Sprite(new T.SpriteMaterial({ map: halo, transparent: true, depthWrite: false, blending: T.AdditiveBlending, opacity: op }));
+    var haloY = haloTex('255,209,22'), haloB = haloTex('45,140,255'), halos = [];
+    function addHalo(parent, x, y, z, size, op, blue) {
+      var sp = new T.Sprite(new T.SpriteMaterial({ map: blue ? haloB : haloY, transparent: true, depthWrite: false, blending: T.AdditiveBlending, opacity: op }));
       sp.position.set(x, y, z); sp.scale.set(size, size, 1); parent.add(sp); halos.push({ s: sp, base: op }); return sp;
     }
 
@@ -548,11 +549,12 @@
     ];
     var holos = [];
     function addHolo(parent, idx, y, scale) {
-      var h = new T.Mesh(holoGeoms[idx % holoGeoms.length](), new T.MeshBasicMaterial({ color: 0xffd116, wireframe: true, transparent: true, opacity: 0.95, blending: T.AdditiveBlending, depthWrite: false }));
+      var hc = idx % 2 ? 0x2d8cff : 0xffd116;
+      var h = new T.Mesh(holoGeoms[idx % holoGeoms.length](), new T.MeshBasicMaterial({ color: hc, wireframe: true, transparent: true, opacity: 0.95, blending: T.AdditiveBlending, depthWrite: false }));
       h.position.set(0, y, 0); h.scale.setScalar(scale || 1); parent.add(h); holos.push({ m: h, y: y });
-      var col = new T.Mesh(new T.CylinderGeometry(0.15, 1.6, y, 16, 1, true), new T.MeshBasicMaterial({ color: 0xffd116, transparent: true, opacity: 0.16, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide }));
+      var col = new T.Mesh(new T.CylinderGeometry(0.15, 1.6, y, 16, 1, true), new T.MeshBasicMaterial({ color: hc, transparent: true, opacity: 0.16, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide }));
       col.position.set(0, y / 2, 0); parent.add(col);
-      var pad = new T.Mesh(new T.CylinderGeometry(2.6, 2.6, 0.2, 24), glowBox); pad.position.set(0, 0.1, 0); parent.add(pad);
+      var pad = new T.Mesh(new T.CylinderGeometry(2.6, 2.6, 0.2, 24), idx % 2 ? glowBlue : glowBox); pad.position.set(0, 0.1, 0); parent.add(pad);
     }
 
     /* ---- world 1: city of eight glowing districts ---- */
@@ -568,11 +570,11 @@
         var rr = 1.2 + rnd() * 6.2, an = rnd() * 6.283;
         tower(grp, Math.cos(an) * rr, Math.sin(an) * rr, 0.9 + rnd() * 1.4, 2.5 + rnd() * rnd() * 14, true);
       }
-      var plaza = new T.Mesh(new T.CylinderGeometry(8.5, 8.5, 0.15, 36), new T.MeshBasicMaterial({ color: 0x241d00 }));
+      var plaza = new T.Mesh(new T.CylinderGeometry(8.5, 8.5, 0.15, 36), new T.MeshBasicMaterial({ color: i % 2 ? 0x081a33 : 0x241d00 }));
       plaza.position.y = 0.05; grp.add(plaza);
-      var ring = new T.Mesh(new T.RingGeometry(8.4, 8.9, 48), new T.MeshBasicMaterial({ color: 0xffd116, side: T.DoubleSide }));
+      var ring = new T.Mesh(new T.RingGeometry(8.4, 8.9, 48), new T.MeshBasicMaterial({ color: i % 2 ? 0x2d8cff : 0xffd116, side: T.DoubleSide }));
       ring.rotation.x = -Math.PI / 2; ring.position.y = 0.12; grp.add(ring);
-      addHalo(grp, 0, 7, 0, 26, 0.32);
+      addHalo(grp, 0, 7, 0, 26, 0.32, i % 2 === 1);
       addHolo(grp, i, 24, 1.0);
       city.add(grp); districts.push(grp);
     }
@@ -605,7 +607,7 @@
       return new T.CanvasTexture(c);
     }
     var chipSide = new T.MeshLambertMaterial({ color: 0x3a3a3c });
-    var pinMat = new T.MeshBasicMaterial({ color: 0x8a8a8a });
+    var pinMat = new T.MeshBasicMaterial({ color: 0x5f8fd6 });
     function makeChip(parent, x, z, s, h) {
       var top = new T.MeshBasicMaterial({ map: dieTex() });
       var m = new T.Mesh(new T.BoxGeometry(s, h, s), [chipSide, chipSide, top, chipSide, chipSide, chipSide]);
@@ -621,13 +623,13 @@
     }
     [[-2, -1], [3, -2], [-3, 2], [2, 3], [0, -3], [-1, 3], [4, 1]].forEach(function (c2, idx) {
       makeChip(chips, c2[0] * 17, c2[1] * 15, 7 + (idx % 3), 2.4 + (idx % 2));
-      addHalo(chips, c2[0] * 17, 3, c2[1] * 15, 13, 0.22);
+      addHalo(chips, c2[0] * 17, 3, c2[1] * 15, 13, 0.25, true);
     });
     [0, 1, 2].forEach(function (pi2) {
       var cp = chipPos(pi2), local = new T.Group();
       local.position.set(cp[0] - WORLD.chips[0], 0, cp[2] - WORLD.chips[2]); chips.add(local);
       makeChip(local, 0, 0, 10, 3.6);
-      addHalo(local, 0, 4, 0, 22, 0.5);
+      addHalo(local, 0, 4, 0, 22, 0.5, pi2 % 2 === 1);
       addHolo(local, pi2 * 3 + 1, 12, 0.8);
     });
 
@@ -645,24 +647,27 @@
     }
     var rings = [];
     for (var ri = 0; ri < 4; ri++) {
-      var rg = new T.Mesh(new T.TorusGeometry(5 + ri * 1.4, 0.07, 8, 64), new T.MeshBasicMaterial({ color: 0xffd116, transparent: true, opacity: 0.8, blending: T.AdditiveBlending, depthWrite: false }));
+      var rg = new T.Mesh(new T.TorusGeometry(5 + ri * 1.4, 0.07, 8, 64), new T.MeshBasicMaterial({ color: 0x2d8cff, transparent: true, opacity: 0.8, blending: T.AdditiveBlending, depthWrite: false }));
       rg.position.set(2.6, 10 + ri * 7, 0); rg.rotation.x = Math.PI / 2; tw.add(rg); rings.push(rg);
     }
     var beam = new T.Mesh(new T.CylinderGeometry(0.4, 2.8, 90, 24, 1, true), new T.MeshBasicMaterial({ color: 0xffd116, transparent: true, opacity: 0.2, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide }));
     beam.position.set(6, 46, 0); beam.rotation.z = -0.08; tw.add(beam);
     addHalo(tw, 4, 18, 0, 46, 0.35);
+    addHalo(tw, 4, 6, 0, 40, 0.3, true);
     var basePad = new T.Mesh(new T.CylinderGeometry(9, 9.6, 0.5, 40), new T.MeshBasicMaterial({ color: 0x2a2200 })); basePad.position.y = 0.25; tw.add(basePad);
-    var baseRing = new T.Mesh(new T.RingGeometry(8.8, 9.4, 64), new T.MeshBasicMaterial({ color: 0xffd116, side: T.DoubleSide })); baseRing.rotation.x = -Math.PI / 2; baseRing.position.y = 0.55; tw.add(baseRing);
+    var baseRing = new T.Mesh(new T.RingGeometry(8.8, 9.4, 64), new T.MeshBasicMaterial({ color: 0x2d8cff, side: T.DoubleSide })); baseRing.rotation.x = -Math.PI / 2; baseRing.position.y = 0.55; tw.add(baseRing);
     for (var c3 = 0; c3 < (small ? 25 : 70); c3++) tower(tw, (rnd() - 0.5) * 130, (rnd() - 0.5) * 130 - 14, 1.2 + rnd() * 2.2, 2 + rnd() * 13, rnd() < 0.15);
 
     /* ---- floating data sparks ---- */
-    var pcount = small ? 250 : 900, pg = new T.BufferGeometry(), pp2 = new Float32Array(pcount * 3), vel = new Float32Array(pcount);
+    var pcount = small ? 250 : 900, pg = new T.BufferGeometry(), pp2 = new Float32Array(pcount * 3), pcol = new Float32Array(pcount * 3), vel = new Float32Array(pcount);
     for (var pi = 0; pi < pcount; pi++) {
       var wd = pi % 3, bs = wd === 0 ? WORLD.city : wd === 1 ? WORLD.chips : WORLD.tower;
       pp2[pi * 3] = bs[0] + (rnd() - 0.5) * 140; pp2[pi * 3 + 1] = rnd() * 36; pp2[pi * 3 + 2] = bs[2] + (rnd() - 0.5) * 140; vel[pi] = 0.01 + rnd() * 0.04;
+      var isB = rnd() < 0.45; pcol[pi * 3] = isB ? 0.18 : 1; pcol[pi * 3 + 1] = isB ? 0.55 : 0.82; pcol[pi * 3 + 2] = isB ? 1 : 0.09;
     }
     pg.setAttribute('position', new T.BufferAttribute(pp2, 3));
-    var points = new T.Points(pg, new T.PointsMaterial({ color: 0xffd116, size: 0.2, transparent: true, opacity: 0.8, depthWrite: false, blending: T.AdditiveBlending }));
+    pg.setAttribute('color', new T.BufferAttribute(pcol, 3));
+    var points = new T.Points(pg, new T.PointsMaterial({ vertexColors: true, size: 0.2, transparent: true, opacity: 0.8, depthWrite: false, blending: T.AdditiveBlending }));
     scene.add(points);
 
     /* ---- post-processing: bloom makes every lit window and trace glow ---- */
