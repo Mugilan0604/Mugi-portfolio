@@ -233,7 +233,7 @@
     if (next === 'experience') renderExperience();
     if (next === 'about') renderAbout();
     if (next === 'contact') renderContact();
-    if (next === 'main') { setProbe('idle'); lightBars(1); renderMain(); }
+    if (next === 'main') { setProbe('idle'); lightBars(1); renderMain(); $('status-win').parentNode.hidden = false; }
     syncURL();
     return kind;
   }
@@ -399,7 +399,10 @@
   $('summary-x').addEventListener('click', back);
   $('details-x').addEventListener('click', back);
   $('info-close').addEventListener('click', function () { go('main'); });
+  $('status-x').addEventListener('click', function () { $('status-win').parentNode.hidden = true; });
+  $('main-x').addEventListener('click', function () { $('main-panel').hidden = true; flyTo(cameraFor('main')); });
   $('menu-toggle').addEventListener('click', function () {
+    if (state === 'main' && $('main-panel').hidden) { renderMain(); return; }
     var open = $('menu').hidden;
     $('menu').hidden = !open;
     this.setAttribute('aria-expanded', String(open));
@@ -423,8 +426,9 @@
     if (!window.THREE) { document.body.style.background = 'radial-gradient(circle at 50% 70%, #1a1500, #090909 70%)'; return; }
     var T = window.THREE, host = $('scene'), renderer;
     try { renderer = new T.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'high-performance' }); } catch (err) { return; }
-    var useBloom = !!(T.EffectComposer && T.UnrealBloomPass && T.RenderPass);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, useBloom ? 1.25 : 2));
+    var small = window.innerWidth < 900 || /Mobi|Android/i.test(navigator.userAgent);
+    var useBloom = !small && !!(T.EffectComposer && T.UnrealBloomPass && T.RenderPass);
+    renderer.setPixelRatio(small ? 1 : Math.min(window.devicePixelRatio || 1, useBloom ? 1.25 : 2));
     renderer.setClearColor(0x040404, 1);
     host.appendChild(renderer.domElement);
     var scene = new T.Scene();
@@ -572,7 +576,7 @@
       addHolo(grp, i, 24, 1.0);
       city.add(grp); districts.push(grp);
     }
-    for (var f = 0; f < 120; f++) {
+    for (var f = 0; f < (small ? 50 : 120); f++) {
       var fa = rnd() * 6.283, fr = 12 + rnd() * 105, fx = Math.cos(fa) * fr, fz = Math.sin(fa) * fr, near = false;
       for (var q = 0; q < 8; q++) { var d2 = districtPos(q); if (Math.hypot(fx - d2[0], fz - d2[2]) < 10) near = true; }
       if (near) continue;
@@ -581,7 +585,7 @@
     /* traffic: small light-trails moving along the street grid */
     var cars = [];
     var carMat = new T.MeshBasicMaterial({ color: 0xfff4c2 });
-    for (var c = 0; c < 60; c++) {
+    for (var c = 0; c < (small ? 20 : 60); c++) {
       var along = rnd() < 0.5, lane = (Math.floor(rnd() * 14) - 7) * 12 + 6;
       var cm = new T.Mesh(new T.BoxGeometry(along ? 1.6 : 0.3, 0.2, along ? 0.3 : 1.6), carMat);
       cm.position.y = 0.25; city.add(cm);
@@ -649,10 +653,10 @@
     addHalo(tw, 4, 18, 0, 46, 0.35);
     var basePad = new T.Mesh(new T.CylinderGeometry(9, 9.6, 0.5, 40), new T.MeshBasicMaterial({ color: 0x2a2200 })); basePad.position.y = 0.25; tw.add(basePad);
     var baseRing = new T.Mesh(new T.RingGeometry(8.8, 9.4, 64), new T.MeshBasicMaterial({ color: 0xffd116, side: T.DoubleSide })); baseRing.rotation.x = -Math.PI / 2; baseRing.position.y = 0.55; tw.add(baseRing);
-    for (var c3 = 0; c3 < 70; c3++) tower(tw, (rnd() - 0.5) * 130, (rnd() - 0.5) * 130 - 14, 1.2 + rnd() * 2.2, 2 + rnd() * 13, rnd() < 0.15);
+    for (var c3 = 0; c3 < (small ? 25 : 70); c3++) tower(tw, (rnd() - 0.5) * 130, (rnd() - 0.5) * 130 - 14, 1.2 + rnd() * 2.2, 2 + rnd() * 13, rnd() < 0.15);
 
     /* ---- floating data sparks ---- */
-    var pcount = 900, pg = new T.BufferGeometry(), pp2 = new Float32Array(pcount * 3), vel = new Float32Array(pcount);
+    var pcount = small ? 250 : 900, pg = new T.BufferGeometry(), pp2 = new Float32Array(pcount * 3), vel = new Float32Array(pcount);
     for (var pi = 0; pi < pcount; pi++) {
       var wd = pi % 3, bs = wd === 0 ? WORLD.city : wd === 1 ? WORLD.chips : WORLD.tower;
       pp2[pi * 3] = bs[0] + (rnd() - 0.5) * 140; pp2[pi * 3 + 1] = rnd() * 36; pp2[pi * 3 + 2] = bs[2] + (rnd() - 0.5) * 140; vel[pi] = 0.01 + rnd() * 0.04;
@@ -677,7 +681,7 @@
     });
     function resize() {
       var w = window.innerWidth, h = window.innerHeight;
-      renderer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix();
+      renderer.setSize(w, h); camera.aspect = w / h; camera.fov = w / h < 1 ? 74 : 52; camera.updateProjectionMatrix();
       if (composer) { composer.setSize(w, h); }
     }
     window.addEventListener('resize', resize); resize();

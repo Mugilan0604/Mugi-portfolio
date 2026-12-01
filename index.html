@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Chakra+Petch:wght@300;400;500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="hud.css?v=202612011525" />
+  <link rel="stylesheet" href="hud.css?v=202612011539" />
 </head>
 <body>
   <div class="scene" id="scene" aria-hidden="true"></div>
@@ -40,13 +40,14 @@
       <li><button type="button" data-view="experience">Experience</button></li>
       <li><button type="button" data-view="about">About Me</button></li>
       <li><button type="button" data-view="contact">Contact</button></li>
+      <li><a class="hud__menu_link" href="Mugilan_Software_Tester.pdf" download="Mugilan_Software_Tester.pdf">Download r&eacute;sum&eacute;</a></li>
     </ul>
 
     <!-- Main menu window (main view) -->
     <div class="hud__mainwin" id="main-panel" hidden>
       <div class="win win--active">
         <div class="win__top"><span class="win__title">main_menu.exe</span>
-          <div class="win__ctrls" aria-hidden="true"><span class="win__ctrl win__ctrl--x"></span></div>
+          <div class="win__ctrls"><button class="win__ctrl win__ctrl--x" type="button" id="main-x" aria-label="Close menu window"></button></div>
         </div>
         <div class="win__body"><ul class="menu" id="main-list"></ul></div>
       </div>
@@ -57,7 +58,7 @@
     <div class="hud__bl">
       <div class="win" id="status-win">
         <div class="win__top"><span class="win__title">system_status.exe</span>
-          <div class="win__ctrls" aria-hidden="true"><span class="win__ctrl"></span><span class="win__ctrl"></span><span class="win__ctrl win__ctrl--x"></span></div>
+          <div class="win__ctrls"><button class="win__ctrl win__ctrl--x" type="button" id="status-x" aria-label="Close status window"></button></div>
         </div>
         <div class="win__body">
           <p class="status__boot">boot...&nbsp;<span class="status__acc" id="boot-pct">000%</span></p>
@@ -126,6 +127,6 @@
   <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/RenderPass.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/ShaderPass.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
-  <script src="hud.js?v=202612011525"></script>
+  <script src="hud.js?v=202612011539"></script>
 </body>
 </html>
