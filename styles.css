@@ -31,7 +31,7 @@
   --accent-blue-glow: rgba(56, 189, 248, 0.35);
   --accent-blue-dark: #0284c7;
 
-  --accent-purple: #a855f7;
+  --accent-purple: #2dd4bf;
   --accent-orange: #f97316;
   --accent-red: #ef4444;
   --accent-yellow: #eab308;
@@ -143,9 +143,7 @@ code, pre {
   top: 0;
   left: 0;
   height: 3.5px;
-  background: linear-gradient(90deg, var(--accent-green), var(--accent-blue), #a855f7);
-  background-size: 200% 100%;
-  animation: gradientMove 3s linear infinite;
+  background: linear-gradient(90deg, var(--accent-green), var(--accent-blue));
   z-index: 9999;
   width: 0%;
   box-shadow: 0 0 12px var(--accent-green-glow);
@@ -267,7 +265,7 @@ code, pre {
   height: 400px;
   top: 45%;
   left: 55%;
-  background: #a855f7;
+  background: #2dd4bf;
   animation: floatOrb3 22s ease-in-out infinite alternate;
 }
 
@@ -300,8 +298,8 @@ code, pre {
    ========================================================================== */
 
 .reveal-on-scroll {
-  opacity: 0;
-  transform: translateY(28px);
+  opacity: 1;
+  transform: none;
   transition: opacity 0.8s cubic-bezier(0.16, 1, 0.3, 1), transform 0.8s cubic-bezier(0.16, 1, 0.3, 1);
   will-change: opacity, transform;
 }
@@ -396,7 +394,7 @@ code, pre {
   height: 100%;
   background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
   transform: skewX(-20deg);
-  animation: badgeShimmer 4s infinite;
+  animation: none;
 }
 
 @keyframes badgeShimmer {
@@ -505,7 +503,7 @@ code, pre {
 
 .anim-bounce {
   display: inline-block;
-  animation: bounceSubtle 2s infinite ease-in-out;
+  animation: none;
 }
 
 @keyframes bounceSubtle {
@@ -747,7 +745,7 @@ code, pre {
   right: 40%;
   width: 300px;
   height: 300px;
-  background: #a855f7;
+  background: #2dd4bf;
   opacity: 0.1;
 }
 
@@ -810,7 +808,7 @@ code, pre {
 
 .glow-text {
   text-shadow: 0 0 24px var(--accent-green-glow);
-  animation: textGlow 4s ease-in-out infinite alternate;
+  animation: none;
 }
 
 @keyframes textGlow {
@@ -899,7 +897,7 @@ code, pre {
 
 .float-icon {
   display: inline-block;
-  animation: floatSlow 4s ease-in-out infinite alternate;
+  animation: none;
 }
 
 @keyframes floatSlow {
@@ -986,21 +984,21 @@ code, pre {
   top: -20px;
   right: 24px;
   border-color: rgba(34, 197, 94, 0.4);
-  animation: floatChip1 5s ease-in-out infinite alternate;
+  animation: none;
 }
 
 .floating-tech-badge.chip-2 {
   top: 42%;
   right: -24px;
   border-color: rgba(56, 189, 248, 0.4);
-  animation: floatChip2 6s ease-in-out infinite alternate;
+  animation: none;
 }
 
 .floating-tech-badge.chip-3 {
   bottom: -22px;
   left: 36px;
-  border-color: rgba(168, 85, 247, 0.4);
-  animation: floatChip3 5.5s ease-in-out infinite alternate;
+  border-color: rgba(45, 212, 191, 0.4);
+  animation: none;
 }
 
 @keyframes floatChip1 {
@@ -1280,11 +1278,11 @@ code, pre {
 }
 
 .float-badge-left {
-  animation: floatTagLeft 5s ease-in-out infinite alternate;
+  animation: none;
 }
 
 .float-badge-right {
-  animation: floatTagRight 5.5s ease-in-out infinite alternate;
+  animation: none;
 }
 
 @keyframes floatTagLeft {
@@ -1459,7 +1457,7 @@ code, pre {
 
 .pillar-icon-box.green { background: rgba(34, 197, 94, 0.12); border: 1px solid rgba(34, 197, 94, 0.25); }
 .pillar-icon-box.blue { background: rgba(56, 189, 248, 0.12); border: 1px solid rgba(56, 189, 248, 0.25); }
-.pillar-icon-box.purple { background: rgba(168, 85, 247, 0.12); border: 1px solid rgba(168, 85, 247, 0.25); }
+.pillar-icon-box.purple { background: rgba(45, 212, 191, 0.12); border: 1px solid rgba(45, 212, 191, 0.25); }
 .pillar-icon-box.orange { background: rgba(249, 115, 22, 0.12); border: 1px solid rgba(249, 115, 22, 0.25); }
 
 .pillar-title {
@@ -1559,7 +1557,7 @@ code, pre {
 
 .skill-icon-circle.green { background: rgba(34, 197, 94, 0.12); border: 1px solid rgba(34, 197, 94, 0.25); }
 .skill-icon-circle.blue { background: rgba(56, 189, 248, 0.12); border: 1px solid rgba(56, 189, 248, 0.25); }
-.skill-icon-circle.purple { background: rgba(168, 85, 247, 0.12); border: 1px solid rgba(168, 85, 247, 0.25); }
+.skill-icon-circle.purple { background: rgba(45, 212, 191, 0.12); border: 1px solid rgba(45, 212, 191, 0.25); }
 .skill-icon-circle.orange { background: rgba(249, 115, 22, 0.12); border: 1px solid rgba(249, 115, 22, 0.25); }
 .skill-icon-circle.cyan { background: rgba(6, 182, 212, 0.12); border: 1px solid rgba(6, 182, 212, 0.25); }
 
@@ -3356,7 +3354,7 @@ code, pre {
 
 .contact-icon-box.green { background: rgba(34, 197, 94, 0.12); border: 1px solid rgba(34, 197, 94, 0.25); }
 .contact-icon-box.blue { background: rgba(56, 189, 248, 0.12); border: 1px solid rgba(56, 189, 248, 0.25); }
-.contact-icon-box.purple { background: rgba(168, 85, 247, 0.12); border: 1px solid rgba(168, 85, 247, 0.25); }
+.contact-icon-box.purple { background: rgba(45, 212, 191, 0.12); border: 1px solid rgba(45, 212, 191, 0.25); }
 .contact-icon-box.orange { background: rgba(249, 115, 22, 0.12); border: 1px solid rgba(249, 115, 22, 0.25); }
 
 .c-label {
@@ -4110,3 +4108,9 @@ code, pre {
 .hero-profile-text strong { font-size: 1.35rem; }
 .hero-profile-text span { opacity: 0.75; font-size: 0.95rem; }
 @media (max-width: 480px) { .hero-profile { flex-direction: column; text-align: center; } }
+
+
+/* Polish: visible keyboard focus, quiet hover lift on cards */
+:focus-visible { outline: 2px solid var(--accent-blue); outline-offset: 3px; border-radius: 4px; }
+.skill-card, .project-card, .workflow-card { transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.25s, box-shadow 0.25s; }
+.skill-card:hover, .project-card:hover, .workflow-card:hover { transform: translateY(-2px); }
