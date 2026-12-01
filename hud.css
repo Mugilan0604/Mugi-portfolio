@@ -270,3 +270,22 @@ a.row__link:hover { color: var(--acc); }
   .hud__summary .win__body { max-height: 230px; }
   .row__text { padding-left: 0; }
 }
+
+/* ---- Fix pass: unique font, close-only window controls, no overlap ---- */
+:root { --sans: 'Chakra Petch', 'Segoe UI', sans-serif; --mono: 'Share Tech Mono', ui-monospace, monospace; }
+body, .row__title, .row__text, .win__title, .list__btn, .sum__list, .details__intro { font-family: var(--sans); }
+.row__title { font-weight: 500; letter-spacing: 0.01em; }
+.status__boot, .status__mono, .hud__cta, .hud__menu_toggle, .hud__nav_btn, .btn, .row__num, .hud__logo { font-family: var(--mono); }
+.hud__title_sub { font-family: 'Bebas Neue', Impact, sans-serif; }
+
+/* only the close button on every window */
+.win__ctrls .win__ctrl:not(.win__ctrl--x) { display: none; }
+.win__ctrls .win__ctrl--x {
+  width: 22px; height: 22px; position: relative; display: block;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M1 1l10 10M11 1L1 11' stroke='%23090909' stroke-width='1.8'/%3E%3C/svg%3E") center / 12px 12px no-repeat;
+}
+.win__ctrls .win__ctrl--x::before, .win__ctrls .win__ctrl--x::after { content: none; display: none; }
+button.win__ctrl--x:hover { background-color: rgba(9, 9, 9, 0.15); opacity: 1; }
+
+/* status window only on the main view (no overlap with other windows) */
+.hud:not([data-state="main"]):not([data-state="preloading"]) .hud__bl { display: none; }
