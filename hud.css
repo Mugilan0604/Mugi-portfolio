@@ -289,3 +289,26 @@ button.win__ctrl--x:hover { background-color: rgba(9, 9, 9, 0.15); opacity: 1; }
 
 /* status window only on the main view (no overlap with other windows) */
 .hud:not([data-state="main"]):not([data-state="preloading"]) .hud__bl { display: none; }
+
+/* ---- Main menu window (replaces the four floating buttons) ---- */
+.hud__nav { display: none !important; }
+.hud__mainwin { position: absolute; top: 300px; left: 20px; width: min(400px, calc(100vw - 40px)); }
+.hud__mainwin .win__body { padding: 6px 10px; }
+.menu { list-style: none; }
+.menu__btn { width: 100%; display: flex; align-items: center; gap: 16px; text-align: left; padding: 13px 8px; border-bottom: 1px solid rgba(255, 209, 22, 0.14); color: #9a9a9a; transition: background 0.15s, color 0.15s, padding 0.15s; }
+.menu li:last-child .menu__btn { border-bottom: 0; }
+.menu__num { font-family: var(--mono); font-size: 13px; color: var(--dim); width: 24px; flex: none; }
+.menu__txt { display: flex; flex-direction: column; gap: 2px; }
+.menu__name { font-size: 20px; font-weight: 500; letter-spacing: 0.02em; }
+.menu__sub { font-family: var(--mono); font-size: 12px; color: var(--dim); text-transform: uppercase; letter-spacing: 0.12em; }
+.menu__btn:hover, .menu__btn:focus-visible { background: var(--acc-soft); color: #fff; padding-left: 16px; outline: none; }
+.menu__btn:hover .menu__num, .menu__btn:focus-visible .menu__num, .menu__btn:hover .menu__sub { color: var(--acc); }
+.menu__hint { margin-top: 8px; font-family: var(--mono); font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.12em; }
+
+/* status window moves to the bottom-right so it never sits under the menu */
+.hud__bl { left: auto; right: 24px; bottom: 24px; width: min(320px, calc(100vw - 40px)); }
+.hud__marketing { display: none; }
+@media (max-width: 900px) {
+  .hud__mainwin { left: 16px; width: calc(100vw - 32px); top: 230px; }
+  .hud__bl { display: none; }
+}

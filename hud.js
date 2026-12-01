@@ -206,7 +206,7 @@
   }
 
   /* ---------- Views ---------- */
-  var panels = { list: $('list-panel'), summary: $('summary-panel'), details: $('details-panel'), info: $('info-panel') };
+  var panels = { main: $('main-panel'), list: $('list-panel'), summary: $('summary-panel'), details: $('details-panel'), info: $('info-panel') };
   function hideAll() { for (var k in panels) panels[k].hidden = true; }
 
   function go(next, payload) {
@@ -222,7 +222,6 @@
     scramble($('title-sub'), t[1]);
     $('title-sub').hidden = !t[1];
     flyTo(cameraFor(next, current));
-    document.querySelectorAll('#nav button').forEach(function (n) { n.tabIndex = next === 'main' ? 0 : -1; });
 
     var kind = /^skill/.test(next) || next === 'skills' ? 'skills' : /^project/.test(next) ? 'projects' : '';
     if (next === 'skills' || next === 'skill_selected') renderList('skills_list.exe', SKILLS, 'skill_selected', current);
@@ -234,7 +233,7 @@
     if (next === 'experience') renderExperience();
     if (next === 'about') renderAbout();
     if (next === 'contact') renderContact();
-    if (next === 'main') { setProbe('idle'); lightBars(1); }
+    if (next === 'main') { setProbe('idle'); lightBars(1); renderMain(); }
     syncURL();
     return kind;
   }
@@ -361,6 +360,35 @@
     body.appendChild(dl);
   }
 
+  var MENU = [
+    ['skills', 'Skills', 'Eight toolkits'],
+    ['projects', 'Projects', 'Three builds'],
+    ['experience', 'Experience', 'Property Automate'],
+    ['about', 'About Me', 'Built different'],
+    ['contact', 'Contact', 'Open to QA roles']
+  ];
+  function renderMain() {
+    var ul = $('main-list');
+    ul.textContent = '';
+    MENU.forEach(function (m, i) {
+      var li = el('li'), btn = el('button', 'menu__btn');
+      btn.type = 'button';
+      btn.appendChild(el('span', 'menu__num', pad(i + 1)));
+      var txt = el('span', 'menu__txt');
+      txt.appendChild(el('span', 'menu__name', m[1]));
+      txt.appendChild(el('span', 'menu__sub', m[2]));
+      btn.appendChild(txt);
+      btn.addEventListener('click', function () { go(m[0]); });
+      btn.addEventListener('mouseenter', function () { setProbe('probing ' + m[0] + '...'); if (state === 'main') flyTo(cameraFor(m[0])); });
+      btn.addEventListener('focus', function () { if (state === 'main') flyTo(cameraFor(m[0])); });
+      btn.addEventListener('mouseleave', function () { setProbe('idle'); });
+      li.appendChild(btn);
+      ul.appendChild(li);
+    });
+    $('main-list').onmouseleave = function () { if (state === 'main') flyTo(cameraFor('main')); };
+    $('main-panel').hidden = false;
+  }
+
   /* ---------- Events ---------- */
   document.addEventListener('click', function (e) {
     var v = e.target.closest && e.target.closest('[data-view]');
@@ -384,10 +412,6 @@
   document.querySelectorAll('[data-scramble]').forEach(function (n) {
     var text = n.textContent;
     n.parentNode.addEventListener('mouseenter', function () { scramble(n, text); });
-  });
-  document.querySelectorAll('.hud__nav_btn').forEach(function (n) {
-    n.addEventListener('mouseenter', function () { setProbe('probing ' + n.dataset.view + '...'); });
-    n.addEventListener('mouseleave', function () { setProbe('idle'); });
   });
 
   /* ---------- 3D scene (own design) ---------- */
@@ -595,7 +619,7 @@
       scramble($('title-line'), TITLES.main[0]);
       scramble($('title-sub'), TITLES.main[1]);
       flyTo(cameraFor('main'));
-      document.querySelectorAll('#nav button').forEach(function (n) { n.tabIndex = 0; });
+      renderMain();
       setProbe('idle');
     } else {
       go(s[0], s[1]);

@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Chakra+Petch:wght@300;400;500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="hud.css?v=202612011508" />
+  <link rel="stylesheet" href="hud.css?v=202612011519" />
 </head>
 <body>
   <div class="scene" id="scene" aria-hidden="true"></div>
@@ -42,13 +42,16 @@
       <li><button type="button" data-view="contact">Contact</button></li>
     </ul>
 
-    <!-- Centre: four-way navigation (main view) -->
-    <nav class="hud__nav" id="nav" aria-label="Main navigation">
-      <button class="hud__nav_btn hud__nav_btn--top" type="button" data-view="experience">Experience</button>
-      <button class="hud__nav_btn hud__nav_btn--left" type="button" data-view="projects">Projects</button>
-      <button class="hud__nav_btn hud__nav_btn--right" type="button" data-view="skills">Skills</button>
-      <button class="hud__nav_btn hud__nav_btn--bottom" type="button" data-view="about">About Me</button>
-    </nav>
+    <!-- Main menu window (main view) -->
+    <div class="hud__mainwin" id="main-panel" hidden>
+      <div class="win win--active">
+        <div class="win__top"><span class="win__title">main_menu.exe</span>
+          <div class="win__ctrls" aria-hidden="true"><span class="win__ctrl win__ctrl--x"></span></div>
+        </div>
+        <div class="win__body"><ul class="menu" id="main-list"></ul></div>
+      </div>
+      <p class="menu__hint" id="menu-hint">hover to preview &middot; click to open</p>
+    </div>
 
     <!-- Bottom left: system status window -->
     <div class="hud__bl">
@@ -117,6 +120,6 @@
   <noscript><p style="position:fixed;inset:auto 16px 16px;color:#ffd116;font-family:monospace">Enable JavaScript for the interactive portfolio, or open <a href="classic.html" style="color:#ffd116">classic.html</a>.</p></noscript>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-  <script src="hud.js?v=202612011508"></script>
+  <script src="hud.js?v=202612011519"></script>
 </body>
 </html>
