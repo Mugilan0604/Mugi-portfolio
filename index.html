@@ -8,7 +8,7 @@
   <link rel="icon" type="image/svg+xml" href="favicon.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="hud.css" />
 </head>
 <body>
@@ -78,19 +78,29 @@
       </div>
     </div>
 
+    <!-- Summary window (selected item) -->
+    <div class="hud__summary" id="summary-panel" hidden>
+      <div class="win win--active">
+        <div class="win__top"><span class="win__title" id="summary-title">skills_list/Item</span>
+          <div class="win__ctrls"><span class="win__ctrl" aria-hidden="true"></span><span class="win__ctrl" aria-hidden="true"></span><button class="win__ctrl win__ctrl--x" type="button" id="summary-x" aria-label="Close"></button></div>
+        </div>
+        <div class="win__body win__body--scroll" id="summary-body"></div>
+      </div>
+      <div class="btnbar"><button class="btn btn--glass" type="button" id="summary-close">Close</button><button class="btn btn--glass btn--wide" type="button" id="summary-more">Learn more</button></div>
+    </div>
+
     <!-- Details window -->
     <div class="hud__details" id="details-panel" hidden>
       <div class="win win--active">
-        <div class="win__top"><span class="win__title" id="details-title">skill_details.exe</span>
-          <div class="win__ctrls"><span class="win__ctrl" aria-hidden="true"></span><span class="win__ctrl" aria-hidden="true"></span><button class="win__ctrl win__ctrl--x" type="button" id="details-close" aria-label="Close"></button></div>
+        <div class="win__top"><span class="win__title" id="details-title">skills_list/Item/details</span>
+          <div class="win__ctrls"><span class="win__ctrl" aria-hidden="true"></span><span class="win__ctrl" aria-hidden="true"></span><button class="win__ctrl win__ctrl--x" type="button" id="details-x" aria-label="Close"></button></div>
         </div>
-        <div class="win__body win__body--scroll">
-          <h2 class="details__head" id="details-head"></h2>
+        <div class="win__body win__body--scroll" id="details-body">
           <p class="details__intro" id="details-intro"></p>
           <div class="cards" id="cards"></div>
-          <button class="btn" type="button" id="details-back">Back</button>
         </div>
       </div>
+      <div class="btnbar"><button class="btn btn--glass" type="button" id="details-back">Back</button><button class="btn btn--glass btn--wide" type="button" id="details-contact">Contact me</button></div>
     </div>
 
     <!-- Info window (experience / about / contact) -->
