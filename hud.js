@@ -456,7 +456,7 @@
       for (var wy = 4; wy < 128; wy += 12) for (var wx = 6; wx < 128; wx += 16) {
         b.fillStyle = '#23272c'; b.fillRect(wx, wy, 8, 5);
         var r = rnd();
-        if (r < density) { var pick = rnd(); g.fillStyle = pick < 0.15 ? '#e8f3ff' : pick < 0.6 ? '#ffd116' : '#2d8cff'; g.fillRect(wx, wy, 8, 5); }
+        if (r < density) { var pick = rnd(); g.fillStyle = pick < 0.24 ? '#f2f7ff' : pick < 0.6 ? '#ffd116' : '#2d8cff'; g.fillRect(wx, wy, 8, 5); }
         else if (r < density + 0.08) { g.fillStyle = rnd() < 0.5 ? '#2d2400' : '#0a2347'; g.fillRect(wx, wy, 8, 5); }
       }
       for (var v = 0; v < 128; v += 32) { b.fillStyle = '#0c0d0f'; b.fillRect(v, 0, 2, 128); }
@@ -484,9 +484,9 @@
           else py += (rnd() < 0.5 ? -1 : 1) * Math.floor(1 + rnd() * 6) * 32;
           pts.push([px, py]);
         }
-        var wd = rnd() < 0.3 ? 6 : 2, blue = rnd() < 0.45;
-        var layers = [[b, hot ? (blue ? '#0b2a55' : '#3d3200') : '#34373b', wd + (hot ? 2 : 0)]];
-        if (hot) layers.push([g, blue ? '#2d8cff' : '#ffd116', wd]);
+        var wd = rnd() < 0.3 ? 6 : 2, blue = rnd() < 0.45, white = hot && rnd() < 0.2;
+        var layers = [[b, hot ? (white ? '#59616d' : blue ? '#0b2a55' : '#3d3200') : '#34373b', wd + (hot ? 2 : 0)]];
+        if (hot) layers.push([g, white ? '#eef4ff' : blue ? '#2d8cff' : '#ffd116', wd]);
         layers.forEach(function (cfg) {
           cfg[0].strokeStyle = cfg[1]; cfg[0].lineWidth = cfg[2]; cfg[0].lineJoin = 'round';
           cfg[0].beginPath(); cfg[0].moveTo(pts[0][0], pts[0][1]);
@@ -494,7 +494,7 @@
           cfg[0].stroke();
         });
         b.fillStyle = '#4a4d52'; b.fillRect(pts[0][0] - 5, pts[0][1] - 5, 10, 10);
-        if (hot) { g.fillStyle = blue ? '#2d8cff' : '#ffd116'; g.fillRect(pts[pts.length - 1][0] - 4, pts[pts.length - 1][1] - 4, 8, 8); }
+        if (hot) { g.fillStyle = white ? '#ffffff' : blue ? '#2d8cff' : '#ffd116'; g.fillRect(pts[pts.length - 1][0] - 4, pts[pts.length - 1][1] - 4, 8, 8); }
       }
       return [tex(base, 12), tex(glow, 12)];
     }
@@ -549,7 +549,7 @@
     ];
     var holos = [];
     function addHolo(parent, idx, y, scale) {
-      var hc = idx % 2 ? 0x2d8cff : 0xffd116;
+      var hc = idx % 4 === 3 ? 0xf2f7ff : idx % 2 ? 0x2d8cff : 0xffd116;
       var h = new T.Mesh(holoGeoms[idx % holoGeoms.length](), new T.MeshBasicMaterial({ color: hc, wireframe: true, transparent: true, opacity: 0.95, blending: T.AdditiveBlending, depthWrite: false }));
       h.position.set(0, y, 0); h.scale.setScalar(scale || 1); parent.add(h); holos.push({ m: h, y: y });
       var col = new T.Mesh(new T.CylinderGeometry(0.15, 1.6, y, 16, 1, true), new T.MeshBasicMaterial({ color: hc, transparent: true, opacity: 0.16, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide }));
@@ -663,7 +663,7 @@
     for (var pi = 0; pi < pcount; pi++) {
       var wd = pi % 3, bs = wd === 0 ? WORLD.city : wd === 1 ? WORLD.chips : WORLD.tower;
       pp2[pi * 3] = bs[0] + (rnd() - 0.5) * 140; pp2[pi * 3 + 1] = rnd() * 36; pp2[pi * 3 + 2] = bs[2] + (rnd() - 0.5) * 140; vel[pi] = 0.01 + rnd() * 0.04;
-      var isB = rnd() < 0.45; pcol[pi * 3] = isB ? 0.18 : 1; pcol[pi * 3 + 1] = isB ? 0.55 : 0.82; pcol[pi * 3 + 2] = isB ? 1 : 0.09;
+      var cr0 = rnd(), isB = cr0 < 0.4, isW = cr0 >= 0.4 && cr0 < 0.6; pcol[pi * 3] = isW ? 1 : isB ? 0.18 : 1; pcol[pi * 3 + 1] = isW ? 1 : isB ? 0.55 : 0.82; pcol[pi * 3 + 2] = isW ? 1 : isB ? 1 : 0.09;
     }
     pg.setAttribute('position', new T.BufferAttribute(pp2, 3));
     pg.setAttribute('color', new T.BufferAttribute(pcol, 3));
