@@ -315,6 +315,26 @@
     return c;
   }
 
+  function profileBlock() {
+    var box = el('div', 'profile');
+    var frame = el('div', 'profile__frame');
+    var img = el('img', 'profile__img');
+    img.src = 'profile.jpg';
+    img.alt = 'Portrait of Mugilan M';
+    img.width = 300; img.height = 416;
+    img.decoding = 'async';
+    frame.appendChild(img);
+    frame.appendChild(el('span', 'profile__tag', 'profile.jpg'));
+    box.appendChild(frame);
+    var info = el('div', 'profile__info');
+    info.appendChild(el('p', 'profile__name', 'Mugilan M'));
+    info.appendChild(el('p', 'profile__role', 'Software Test Engineer'));
+    info.appendChild(el('p', 'profile__meta', '// Chennai, India'));
+    info.appendChild(el('p', 'profile__meta', '// QA \u00B7 API \u00B7 Automation \u00B7 AI'));
+    box.appendChild(info);
+    return box;
+  }
+
   function renderExperience() {
     var body = infoOpen('experience');
     body.appendChild(row('Sep 2025 – Now', 'Associate QA · Property Automate', 'Managed QA for 4 facility management modules: Visitor, Parking, Contact Management and Facility Operations.'));
@@ -331,6 +351,7 @@
 
   function renderAbout() {
     var body = infoOpen('about_me');
+    body.appendChild(profileBlock());
     body.appendChild(row('01', 'Who I am', 'Software Test Engineer with 1+ year of experience in quality assurance across manual, functional, API, regression and mobile application testing.'));
     body.appendChild(row('02', 'What I do', 'Test case design, requirement analysis, defect tracking and UI validation across development, QA and staging environments.'));
     body.appendChild(row('03', 'Automation', 'Validates REST APIs with Postman and Swagger, and builds UI automation with Python and Playwright.'));
@@ -341,6 +362,7 @@
 
   function renderContact() {
     var body = infoOpen('contact');
+    body.appendChild(profileBlock());
     function line(num, label, value, href) {
       var c = el('div', 'row'), v;
       c.appendChild(el('div', 'row__num', num));
