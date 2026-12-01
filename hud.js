@@ -422,160 +422,253 @@
   function startScene() {
     if (!window.THREE) { document.body.style.background = 'radial-gradient(circle at 50% 70%, #1a1500, #090909 70%)'; return; }
     var T = window.THREE, host = $('scene'), renderer;
-    try { renderer = new T.WebGLRenderer({ antialias: true, alpha: false }); } catch (err) { return; }
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    renderer.setClearColor(0x050505, 1);
+    try { renderer = new T.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'high-performance' }); } catch (err) { return; }
+    var useBloom = !!(T.EffectComposer && T.UnrealBloomPass && T.RenderPass);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, useBloom ? 1.25 : 2));
+    renderer.setClearColor(0x040404, 1);
     host.appendChild(renderer.domElement);
     var scene = new T.Scene();
-    scene.fog = new T.Fog(0x050505, 30, 120);
+    scene.fog = new T.Fog(0x040404, 28, 135);
     var camera = new T.PerspectiveCamera(52, 1, 0.1, 400);
 
     var seed = 11;
     function rnd() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
     function cv(w, h) { var c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
-    function tex(c, rep) { var t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; if (rep) t.repeat.set(rep, rep); return t; }
+    function tex(c, rep) { var t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; if (rep) t.repeat.set(rep, rep); t.anisotropy = 4; return t; }
 
-    /* textures */
-    function windowTex(density) {
-      var c = cv(128, 128), x = c.getContext('2d');
-      x.fillStyle = '#080808'; x.fillRect(0, 0, 128, 128);
+    /* ---- lighting: dim ambient, a cool key light, and a pale pool on the street ---- */
+    scene.add(new T.AmbientLight(0x2a2a2a, 1.0));
+    var key = new T.DirectionalLight(0x9aa4b5, 0.35); key.position.set(-30, 60, 20); scene.add(key);
+    var pool = new T.SpotLight(0xfff0c8, 2.4, 190, 0.5, 0.65, 1);
+    pool.position.set(0, 70, 34); pool.target.position.set(0, 0, 18); scene.add(pool); scene.add(pool.target);
+    var chipLight = new T.PointLight(0xffd116, 1.6, 90); chipLight.position.set(WORLD.chips[0], 18, WORLD.chips[2]); scene.add(chipLight);
+    var towerLight = new T.PointLight(0xffd116, 1.8, 80); towerLight.position.set(WORLD.tower[0] + 4, 22, WORLD.tower[2] + 6); scene.add(towerLight);
+
+    /* ---- textures (all generated) ---- */
+    function windowPair(density) {
+      var base = cv(128, 128), glow = cv(128, 128), b = base.getContext('2d'), g = glow.getContext('2d');
+      b.fillStyle = '#15171a'; b.fillRect(0, 0, 128, 128);
+      g.fillStyle = '#000'; g.fillRect(0, 0, 128, 128);
       for (var wy = 4; wy < 128; wy += 12) for (var wx = 6; wx < 128; wx += 16) {
+        b.fillStyle = '#23272c'; b.fillRect(wx, wy, 8, 5);
         var r = rnd();
-        x.fillStyle = r < density ? '#ffd116' : r < density + 0.12 ? '#3a3000' : '#121212';
-        x.fillRect(wx, wy, 8, 4);
+        if (r < density) { g.fillStyle = rnd() < 0.2 ? '#fff4c2' : '#ffd116'; g.fillRect(wx, wy, 8, 5); }
+        else if (r < density + 0.08) { g.fillStyle = '#2d2400'; g.fillRect(wx, wy, 8, 5); }
       }
-      var t = tex(c); t.magFilter = T.NearestFilter; return t;
+      for (var v = 0; v < 128; v += 32) { b.fillStyle = '#0c0d0f'; b.fillRect(v, 0, 2, 128); }
+      var tb = tex(base), tg = tex(glow);
+      tb.magFilter = tg.magFilter = T.NearestFilter;
+      return [tb, tg];
     }
-    var litTex = windowTex(0.55), dimTex = windowTex(0.03);
+    var litPair = windowPair(0.5), dimPair = windowPair(0.025);
+    function wallMat(pair, boost) { return new T.MeshLambertMaterial({ map: pair[0], emissive: 0xffffff, emissiveMap: pair[1], emissiveIntensity: boost }); }
+    var litMat = wallMat(litPair, 1.7), dimMat = wallMat(dimPair, 1.2);
+    var roofMat = new T.MeshLambertMaterial({ color: 0x0a0a0a });
+    var glowBox = new T.MeshBasicMaterial({ color: 0xffd116 });
+    var stripMat = new T.MeshBasicMaterial({ color: 0x7a6200 });
 
-    function circuitTex(glow) {
-      var c = cv(1024, 1024), x = c.getContext('2d');
-      x.fillStyle = glow ? '#060606' : '#0c0c0c'; x.fillRect(0, 0, 1024, 1024);
-      for (var n = 0; n < (glow ? 60 : 110); n++) {
-        var px = Math.floor(rnd() * 32) * 32, py = Math.floor(rnd() * 32) * 32;
-        var hot = rnd() < (glow ? 0.7 : 0.1);
-        x.strokeStyle = hot ? '#ffd116' : '#2b2b2b';
-        x.lineWidth = hot ? 4 : rnd() < 0.3 ? 5 : 2;
-        x.shadowColor = '#ffd116'; x.shadowBlur = hot ? 10 : 0;
-        x.beginPath(); x.moveTo(px, py);
+    /* circuit streets: dark base with grey traces, plus an emissive yellow-trace map */
+    function circuitPair(hotRatio, count) {
+      var base = cv(1024, 1024), glow = cv(1024, 1024), b = base.getContext('2d'), g = glow.getContext('2d');
+      b.fillStyle = '#101112'; b.fillRect(0, 0, 1024, 1024);
+      g.fillStyle = '#000'; g.fillRect(0, 0, 1024, 1024);
+      for (var n = 0; n < count; n++) {
+        var px = Math.floor(rnd() * 32) * 32, py = Math.floor(rnd() * 32) * 32, hot = rnd() < hotRatio, pts = [[px, py]];
         for (var s = 0; s < 4; s++) {
           if (s % 2 === 0) px += (rnd() < 0.5 ? -1 : 1) * Math.floor(1 + rnd() * 6) * 32;
           else py += (rnd() < 0.5 ? -1 : 1) * Math.floor(1 + rnd() * 6) * 32;
-          x.lineTo(px, py);
+          pts.push([px, py]);
         }
-        x.stroke();
+        var wd = rnd() < 0.3 ? 6 : 2;
+        var layers = [[b, hot ? '#3d3200' : '#34373b', wd + (hot ? 2 : 0)]];
+        if (hot) layers.push([g, '#ffd116', wd]);
+        layers.forEach(function (cfg) {
+          cfg[0].strokeStyle = cfg[1]; cfg[0].lineWidth = cfg[2]; cfg[0].lineJoin = 'round';
+          cfg[0].beginPath(); cfg[0].moveTo(pts[0][0], pts[0][1]);
+          for (var q = 1; q < pts.length; q++) cfg[0].lineTo(pts[q][0], pts[q][1]);
+          cfg[0].stroke();
+        });
+        b.fillStyle = '#4a4d52'; b.fillRect(pts[0][0] - 5, pts[0][1] - 5, 10, 10);
+        if (hot) { g.fillStyle = '#ffd116'; g.fillRect(pts[pts.length - 1][0] - 4, pts[pts.length - 1][1] - 4, 8, 8); }
       }
-      return tex(c, 12);
+      return [tex(base, 12), tex(glow, 12)];
     }
-    function glowTex() {
+    function floorMat(pair, boost) { return new T.MeshLambertMaterial({ map: pair[0], emissive: 0xffffff, emissiveMap: pair[1], emissiveIntensity: boost }); }
+    function haloTex() {
       var c = cv(128, 128), x = c.getContext('2d'), g = x.createRadialGradient(64, 64, 0, 64, 64, 64);
       g.addColorStop(0, 'rgba(255,209,22,0.9)'); g.addColorStop(0.35, 'rgba(255,209,22,0.25)'); g.addColorStop(1, 'rgba(255,209,22,0)');
-      x.fillStyle = g; x.fillRect(0, 0, 128, 128);
-      return new T.CanvasTexture(c);
+      x.fillStyle = g; x.fillRect(0, 0, 128, 128); return new T.CanvasTexture(c);
     }
-    var halo = glowTex();
+    var halo = haloTex(), halos = [];
     function addHalo(parent, x, y, z, size, op) {
-      var s = new T.Sprite(new T.SpriteMaterial({ map: halo, transparent: true, depthWrite: false, blending: T.AdditiveBlending, opacity: op }));
-      s.position.set(x, y, z); s.scale.set(size, size, 1); parent.add(s); return s;
-    }
-    var roofMat = new T.MeshBasicMaterial({ color: 0x040404 });
-    function tower(parent, x, z, w, h, lit) {
-      var g = new T.BoxGeometry(w, h, w), uv = g.attributes.uv;
-      for (var u = 0; u < uv.count; u++) uv.setXY(u, uv.getX(u) * w * 0.7, uv.getY(u) * h * 0.55);
-      var mat = new T.MeshBasicMaterial({ map: lit ? litTex : dimTex });
-      var m = new T.Mesh(g, [mat, mat, roofMat, roofMat, mat, mat]);
-      m.position.set(x, h / 2, z); parent.add(m); return m;
+      var sp = new T.Sprite(new T.SpriteMaterial({ map: halo, transparent: true, depthWrite: false, blending: T.AdditiveBlending, opacity: op }));
+      sp.position.set(x, y, z); sp.scale.set(size, size, 1); parent.add(sp); halos.push({ s: sp, base: op }); return sp;
     }
 
-    /* world 1: city of eight glowing districts */
-    var city = new T.Group();
-    city.position.set(WORLD.city[0], 0, WORLD.city[2]);
-    scene.add(city);
-    var cityFloor = new T.Mesh(new T.PlaneGeometry(260, 260), new T.MeshBasicMaterial({ map: circuitTex(false) }));
+    /* ---- buildings: setbacks, rooftop strips, antennas with blinking tips ---- */
+    var blinkers = [];
+    function scaledBox(w, h, d) {
+      var g = new T.BoxGeometry(w, h, d), uv = g.attributes.uv;
+      for (var u = 0; u < uv.count; u++) uv.setXY(u, uv.getX(u) * w * 0.7, uv.getY(u) * h * 0.55);
+      return g;
+    }
+    function tower(parent, x, z, w, h, lit) {
+      var mat = lit ? litMat : dimMat, mats = [mat, mat, roofMat, roofMat, mat, mat];
+      var m = new T.Mesh(scaledBox(w, h, w), mats); m.position.set(x, h / 2, z); parent.add(m);
+      var top = h;
+      if (h > 7 && rnd() < 0.6) {
+        var w2 = w * 0.62, h2 = h * (0.25 + rnd() * 0.25);
+        var m2 = new T.Mesh(scaledBox(w2, h2, w2), mats); m2.position.set(x, h + h2 / 2, z); parent.add(m2); top = h + h2;
+      }
+      if (lit) {
+        var strip = new T.Mesh(new T.BoxGeometry(w * 1.01, 0.06, w * 1.01), stripMat);
+        strip.position.set(x, top + 0.05, z); parent.add(strip);
+      }
+      if (h > 9 && rnd() < 0.5) {
+        var ant = new T.Mesh(new T.BoxGeometry(0.08, 2.6, 0.08), roofMat); ant.position.set(x, top + 1.3, z); parent.add(ant);
+        var tip = new T.Mesh(new T.BoxGeometry(0.22, 0.22, 0.22), glowBox); tip.position.set(x, top + 2.7, z); parent.add(tip); blinkers.push(tip);
+      }
+      return m;
+    }
+
+    /* ---- hologram icon: spinning wireframe on a glowing pad with a light column ---- */
+    var holoGeoms = [
+      function () { return new T.OctahedronGeometry(3.2); },
+      function () { return new T.TorusKnotGeometry(2.2, 0.6, 80, 10); },
+      function () { return new T.IcosahedronGeometry(3); },
+      function () { return new T.TorusGeometry(2.8, 0.7, 10, 28); },
+      function () { return new T.BoxGeometry(4, 4, 4); },
+      function () { return new T.ConeGeometry(2.6, 5, 6); },
+      function () { return new T.DodecahedronGeometry(3); },
+      function () { return new T.CylinderGeometry(2.2, 2.2, 4.6, 8); }
+    ];
+    var holos = [];
+    function addHolo(parent, idx, y, scale) {
+      var h = new T.Mesh(holoGeoms[idx % holoGeoms.length](), new T.MeshBasicMaterial({ color: 0xffd116, wireframe: true, transparent: true, opacity: 0.95, blending: T.AdditiveBlending, depthWrite: false }));
+      h.position.set(0, y, 0); h.scale.setScalar(scale || 1); parent.add(h); holos.push({ m: h, y: y });
+      var col = new T.Mesh(new T.CylinderGeometry(0.15, 1.6, y, 16, 1, true), new T.MeshBasicMaterial({ color: 0xffd116, transparent: true, opacity: 0.16, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide }));
+      col.position.set(0, y / 2, 0); parent.add(col);
+      var pad = new T.Mesh(new T.CylinderGeometry(2.6, 2.6, 0.2, 24), glowBox); pad.position.set(0, 0.1, 0); parent.add(pad);
+    }
+
+    /* ---- world 1: city of eight glowing districts ---- */
+    var city = new T.Group(); city.position.set(WORLD.city[0], 0, WORLD.city[2]); scene.add(city);
+    var cityFloor = new T.Mesh(new T.PlaneGeometry(300, 300), floorMat(circuitPair(0.1, 150), 1.0));
     cityFloor.rotation.x = -Math.PI / 2; city.add(cityFloor);
     var districts = [];
     for (var i = 0; i < 8; i++) {
       var dp = districtPos(i), grp = new T.Group();
       grp.position.set(dp[0], 0, dp[2]);
-      var cnt = 11 + Math.floor(rnd() * 6);
+      var cnt = 12 + Math.floor(rnd() * 6);
       for (var k = 0; k < cnt; k++) {
-        var rr = rnd() * 6, an = rnd() * 6.283;
-        var th = 2 + rnd() * rnd() * 14;
-        tower(grp, Math.cos(an) * rr, Math.sin(an) * rr, 0.9 + rnd() * 1.3, th, true);
+        var rr = 1.2 + rnd() * 6.2, an = rnd() * 6.283;
+        tower(grp, Math.cos(an) * rr, Math.sin(an) * rr, 0.9 + rnd() * 1.4, 2.5 + rnd() * rnd() * 14, true);
       }
-      addHalo(grp, 0, 7, 0, 22, 0.35);
+      var plaza = new T.Mesh(new T.CylinderGeometry(8.5, 8.5, 0.15, 36), new T.MeshBasicMaterial({ color: 0x241d00 }));
+      plaza.position.y = 0.05; grp.add(plaza);
+      var ring = new T.Mesh(new T.RingGeometry(8.4, 8.9, 48), new T.MeshBasicMaterial({ color: 0xffd116, side: T.DoubleSide }));
+      ring.rotation.x = -Math.PI / 2; ring.position.y = 0.12; grp.add(ring);
+      addHalo(grp, 0, 7, 0, 26, 0.32);
+      addHolo(grp, i, 24, 1.0);
       city.add(grp); districts.push(grp);
     }
-    for (var f = 0; f < 150; f++) {          // dark filler skyline
-      var fa = rnd() * 6.283, fr = 10 + rnd() * 95;
-      var fx = Math.cos(fa) * fr, fz = Math.sin(fa) * fr, near = false;
-      for (var q = 0; q < 8; q++) { var d2 = districtPos(q); if (Math.hypot(fx - d2[0], fz - d2[2]) < 8) near = true; }
+    for (var f = 0; f < 120; f++) {
+      var fa = rnd() * 6.283, fr = 12 + rnd() * 105, fx = Math.cos(fa) * fr, fz = Math.sin(fa) * fr, near = false;
+      for (var q = 0; q < 8; q++) { var d2 = districtPos(q); if (Math.hypot(fx - d2[0], fz - d2[2]) < 10) near = true; }
       if (near) continue;
-      tower(city, fx, fz, 1.2 + rnd() * 2, 3 + rnd() * 16, false);
+      tower(city, fx, fz, 1.2 + rnd() * 2.2, 3 + rnd() * 18, rnd() < 0.12);
+    }
+    /* traffic: small light-trails moving along the street grid */
+    var cars = [];
+    var carMat = new T.MeshBasicMaterial({ color: 0xfff4c2 });
+    for (var c = 0; c < 60; c++) {
+      var along = rnd() < 0.5, lane = (Math.floor(rnd() * 14) - 7) * 12 + 6;
+      var cm = new T.Mesh(new T.BoxGeometry(along ? 1.6 : 0.3, 0.2, along ? 0.3 : 1.6), carMat);
+      cm.position.y = 0.25; city.add(cm);
+      cars.push({ m: cm, along: along, lane: lane, pos: (rnd() - 0.5) * 160, speed: (0.15 + rnd() * 0.35) * (rnd() < 0.5 ? -1 : 1) });
     }
 
-    /* world 2: circuit board with glowing chips */
-    var chips = new T.Group();
-    chips.position.set(WORLD.chips[0], 0, WORLD.chips[2]);
-    scene.add(chips);
-    var chipFloor = new T.Mesh(new T.PlaneGeometry(220, 220), new T.MeshBasicMaterial({ map: circuitTex(true) }));
+    /* ---- world 2: circuit board with glowing chips ---- */
+    var chips = new T.Group(); chips.position.set(WORLD.chips[0], 0, WORLD.chips[2]); scene.add(chips);
+    var chipFloor = new T.Mesh(new T.PlaneGeometry(260, 260), floorMat(circuitPair(0.75, 90), 2.2));
     chipFloor.rotation.x = -Math.PI / 2; chips.add(chipFloor);
     function dieTex() {
       var c = cv(256, 256), x = c.getContext('2d');
       x.fillStyle = '#3a3000'; x.fillRect(0, 0, 256, 256);
-      x.fillStyle = '#c9a40f'; x.fillRect(14, 14, 228, 228);
-      x.fillStyle = '#ffd116'; for (var a = 0; a < 20; a++) for (var b2 = 0; b2 < 20; b2++) if (rnd() < 0.6) x.fillRect(24 + a * 10, 24 + b2 * 10, 6, 6);
-      x.fillStyle = '#fff3b0'; x.fillRect(96, 96, 64, 64);
+      x.fillStyle = '#d9b414'; x.fillRect(14, 14, 228, 228);
+      x.fillStyle = '#fff1a0'; for (var a = 0; a < 20; a++) for (var b2 = 0; b2 < 20; b2++) if (rnd() < 0.62) x.fillRect(24 + a * 10, 24 + b2 * 10, 6, 6);
+      x.fillStyle = '#fffbe0'; x.fillRect(88, 88, 80, 80); x.fillStyle = '#c9a40f'; x.fillRect(100, 100, 56, 56);
       return new T.CanvasTexture(c);
     }
-    var chipSide = new T.MeshBasicMaterial({ color: 0x2a2a2a });
-    [-2, -1, 0, 1, 2, 3, -3].forEach(function (cx, idx) {
-      var cz = (idx % 3) * 18 - 18, s = 8 + (idx % 2) * 2;
-      var m = new T.Mesh(new T.BoxGeometry(s, 3 + (idx % 3), s), [chipSide, chipSide, new T.MeshBasicMaterial({ map: dieTex() }), chipSide, chipSide, chipSide]);
-      m.position.set((cx - 1) * 16 + (idx === 1 ? 0 : 0), 1.6, cz);
-      chips.add(m);
-      addHalo(chips, m.position.x, 3.5, m.position.z, 15, 0.3);
+    var chipSide = new T.MeshLambertMaterial({ color: 0x3a3a3c });
+    var pinMat = new T.MeshBasicMaterial({ color: 0x8a8a8a });
+    function makeChip(parent, x, z, s, h) {
+      var top = new T.MeshBasicMaterial({ map: dieTex() });
+      var m = new T.Mesh(new T.BoxGeometry(s, h, s), [chipSide, chipSide, top, chipSide, chipSide, chipSide]);
+      m.position.set(x, h / 2, z); parent.add(m);
+      var n = Math.floor(s * 1.1), edge = s / 2 + 0.35;
+      for (var p = 0; p < n; p++) {
+        var o = -s / 2 + (p + 0.5) * (s / n);
+        var pa = new T.Mesh(new T.BoxGeometry(0.18, 0.12, 0.7), pinMat); pa.position.set(x + o, 0.1, z - edge); parent.add(pa);
+        var pb = new T.Mesh(new T.BoxGeometry(0.18, 0.12, 0.7), pinMat); pb.position.set(x + o, 0.1, z + edge); parent.add(pb);
+        var pc2 = new T.Mesh(new T.BoxGeometry(0.7, 0.12, 0.18), pinMat); pc2.position.set(x - edge, 0.1, z + o); parent.add(pc2);
+        var pd = new T.Mesh(new T.BoxGeometry(0.7, 0.12, 0.18), pinMat); pd.position.set(x + edge, 0.1, z + o); parent.add(pd);
+      }
+    }
+    [[-2, -1], [3, -2], [-3, 2], [2, 3], [0, -3], [-1, 3], [4, 1]].forEach(function (c2, idx) {
+      makeChip(chips, c2[0] * 17, c2[1] * 15, 7 + (idx % 3), 2.4 + (idx % 2));
+      addHalo(chips, c2[0] * 17, 3, c2[1] * 15, 13, 0.22);
     });
-    // the three project chips (positions match chipPos)
-    [0, 1, 2].forEach(function (p) {
-      var cp = chipPos(p);
-      var m = new T.Mesh(new T.BoxGeometry(9, 3.6, 9), [chipSide, chipSide, new T.MeshBasicMaterial({ map: dieTex() }), chipSide, chipSide, chipSide]);
-      m.position.set(cp[0] - WORLD.chips[0], 1.8, cp[2] - WORLD.chips[2]);
-      chips.add(m);
-      addHalo(chips, m.position.x, 4, m.position.z, 18, 0.5);
+    [0, 1, 2].forEach(function (pi2) {
+      var cp = chipPos(pi2), local = new T.Group();
+      local.position.set(cp[0] - WORLD.chips[0], 0, cp[2] - WORLD.chips[2]); chips.add(local);
+      makeChip(local, 0, 0, 10, 3.6);
+      addHalo(local, 0, 4, 0, 22, 0.5);
+      addHolo(local, pi2 * 3 + 1, 12, 0.8);
     });
 
-    /* world 3: glowing tower with a light beam */
-    var tw = new T.Group();
-    tw.position.set(WORLD.tower[0], 0, WORLD.tower[2]);
-    scene.add(tw);
-    var towerFloor = new T.Mesh(new T.PlaneGeometry(220, 220), new T.MeshBasicMaterial({ map: circuitTex(false) }));
+    /* ---- world 3: glowing lattice tower with a light beam and rings ---- */
+    var tw = new T.Group(); tw.position.set(WORLD.tower[0], 0, WORLD.tower[2]); scene.add(tw);
+    var towerFloor = new T.Mesh(new T.PlaneGeometry(260, 260), floorMat(circuitPair(0.2, 110), 1.8));
     towerFloor.rotation.x = -Math.PI / 2; tw.add(towerFloor);
     var edgeMat = new T.LineBasicMaterial({ color: 0xffd116 });
-    var segs = [];
-    for (var s = 0; s < 9; s++) {
-      var sh = 3.2, sw = 5 - s * 0.35;
-      var gg = new T.BoxGeometry(sw, sh, sw);
-      var mm = new T.Mesh(gg, new T.MeshBasicMaterial({ color: 0x151515 }));
-      mm.position.set(s * 0.6, 1.6 + s * 3.3, 0); mm.rotation.y = s * 0.12;
-      var ln = new T.LineSegments(new T.EdgesGeometry(gg), edgeMat);
-      ln.position.copy(mm.position); ln.rotation.copy(mm.rotation);
-      tw.add(mm); tw.add(ln); segs.push(ln);
+    var body = new T.MeshLambertMaterial({ color: 0x1b1c1e, emissive: 0x2a2200, emissiveIntensity: 1 });
+    for (var sgi = 0; sgi < 12; sgi++) {
+      var sh = 3.2, sw = 5.4 - sgi * 0.33, gg = new T.BoxGeometry(sw, sh, sw), mm = new T.Mesh(gg, body);
+      mm.position.set(sgi * 0.55, 1.6 + sgi * 3.3, 0); mm.rotation.y = sgi * 0.14;
+      var ln = new T.LineSegments(new T.EdgesGeometry(gg), edgeMat); ln.position.copy(mm.position); ln.rotation.copy(mm.rotation);
+      tw.add(mm); tw.add(ln);
     }
-    var beam = new T.Mesh(new T.CylinderGeometry(0.35, 2.4, 70, 24, 1, true), new T.MeshBasicMaterial({ color: 0xffd116, transparent: true, opacity: 0.22, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide }));
-    beam.position.set(5, 36, 0); beam.rotation.z = -0.08; tw.add(beam);
-    addHalo(tw, 4, 18, 0, 40, 0.35);
-    for (var c2 = 0; c2 < 90; c2++) tower(tw, (rnd() - 0.5) * 120, (rnd() - 0.5) * 120 - 10, 1.2 + rnd() * 2, 2 + rnd() * 12, false);
+    var rings = [];
+    for (var ri = 0; ri < 4; ri++) {
+      var rg = new T.Mesh(new T.TorusGeometry(5 + ri * 1.4, 0.07, 8, 64), new T.MeshBasicMaterial({ color: 0xffd116, transparent: true, opacity: 0.8, blending: T.AdditiveBlending, depthWrite: false }));
+      rg.position.set(2.6, 10 + ri * 7, 0); rg.rotation.x = Math.PI / 2; tw.add(rg); rings.push(rg);
+    }
+    var beam = new T.Mesh(new T.CylinderGeometry(0.4, 2.8, 90, 24, 1, true), new T.MeshBasicMaterial({ color: 0xffd116, transparent: true, opacity: 0.2, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide }));
+    beam.position.set(6, 46, 0); beam.rotation.z = -0.08; tw.add(beam);
+    addHalo(tw, 4, 18, 0, 46, 0.35);
+    var basePad = new T.Mesh(new T.CylinderGeometry(9, 9.6, 0.5, 40), new T.MeshBasicMaterial({ color: 0x2a2200 })); basePad.position.y = 0.25; tw.add(basePad);
+    var baseRing = new T.Mesh(new T.RingGeometry(8.8, 9.4, 64), new T.MeshBasicMaterial({ color: 0xffd116, side: T.DoubleSide })); baseRing.rotation.x = -Math.PI / 2; baseRing.position.y = 0.55; tw.add(baseRing);
+    for (var c3 = 0; c3 < 70; c3++) tower(tw, (rnd() - 0.5) * 130, (rnd() - 0.5) * 130 - 14, 1.2 + rnd() * 2.2, 2 + rnd() * 13, rnd() < 0.15);
 
-    /* floating data particles */
-    var pc = 600, pg = new T.BufferGeometry(), pp = new Float32Array(pc * 3);
-    for (var pi = 0; pi < pc; pi++) {
-      var w = pi % 3, base = w === 0 ? WORLD.city : w === 1 ? WORLD.chips : WORLD.tower;
-      pp[pi * 3] = base[0] + (rnd() - 0.5) * 120; pp[pi * 3 + 1] = rnd() * 30; pp[pi * 3 + 2] = base[2] + (rnd() - 0.5) * 120;
+    /* ---- floating data sparks ---- */
+    var pcount = 900, pg = new T.BufferGeometry(), pp2 = new Float32Array(pcount * 3), vel = new Float32Array(pcount);
+    for (var pi = 0; pi < pcount; pi++) {
+      var wd = pi % 3, bs = wd === 0 ? WORLD.city : wd === 1 ? WORLD.chips : WORLD.tower;
+      pp2[pi * 3] = bs[0] + (rnd() - 0.5) * 140; pp2[pi * 3 + 1] = rnd() * 36; pp2[pi * 3 + 2] = bs[2] + (rnd() - 0.5) * 140; vel[pi] = 0.01 + rnd() * 0.04;
     }
-    pg.setAttribute('position', new T.BufferAttribute(pp, 3));
-    var points = new T.Points(pg, new T.PointsMaterial({ color: 0xffd116, size: 0.18, transparent: true, opacity: 0.7, depthWrite: false }));
+    pg.setAttribute('position', new T.BufferAttribute(pp2, 3));
+    var points = new T.Points(pg, new T.PointsMaterial({ color: 0xffd116, size: 0.2, transparent: true, opacity: 0.8, depthWrite: false, blending: T.AdditiveBlending }));
     scene.add(points);
+
+    /* ---- post-processing: bloom makes every lit window and trace glow ---- */
+    var composer = null, bloom = null;
+    if (useBloom) {
+      composer = new T.EffectComposer(renderer);
+      composer.addPass(new T.RenderPass(scene, camera));
+      bloom = new T.UnrealBloomPass(new T.Vector2(window.innerWidth, window.innerHeight), 0.95, 0.65, 0.22);
+      composer.addPass(bloom);
+    }
 
     var mouse = { x: 0, y: 0 };
     window.addEventListener('pointermove', function (e) {
@@ -585,6 +678,7 @@
     function resize() {
       var w = window.innerWidth, h = window.innerHeight;
       renderer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix();
+      if (composer) { composer.setSize(w, h); }
     }
     window.addEventListener('resize', resize); resize();
 
@@ -593,18 +687,29 @@
     function loop() {
       if (!running) return;
       requestAnimationFrame(loop);
-      var t = clock.getElapsedTime(), k = reduce ? 1 : 0.035;
-      for (var i = 0; i < 3; i++) {
+      var t = clock.getElapsedTime(), k = reduce ? 1 : 0.035, i;
+      for (i = 0; i < 3; i++) {
         camCur.p[i] += (camTarget.p[i] - camCur.p[i]) * k;
         camCur.l[i] += (camTarget.l[i] - camCur.l[i]) * k;
       }
       var sway = reduce ? 0 : Math.sin(t * 0.2) * 0.8;
       camera.position.set(camCur.p[0] + mouse.x * 1.4 + sway, camCur.p[1] - mouse.y * 0.9, camCur.p[2]);
       camera.lookAt(camCur.l[0], camCur.l[1], camCur.l[2]);
-      for (var d = 0; d < districts.length; d++) districts[d].children[districts[d].children.length - 1].material.opacity = 0.28 + 0.12 * Math.sin(t * 1.4 + d);
-      beam.material.opacity = 0.18 + 0.06 * Math.sin(t * 2);
-      points.rotation.y = t * 0.01;
-      renderer.render(scene, camera);
+      if (!reduce) {
+        for (i = 0; i < halos.length; i++) halos[i].s.material.opacity = halos[i].base * (0.75 + 0.25 * Math.sin(t * 1.4 + i));
+        for (i = 0; i < holos.length; i++) { holos[i].m.rotation.y = t * 0.6 + i; holos[i].m.rotation.x = Math.sin(t * 0.5 + i) * 0.3; holos[i].m.position.y = holos[i].y + Math.sin(t * 1.2 + i) * 0.5; }
+        for (i = 0; i < rings.length; i++) { rings[i].rotation.z = t * (0.4 + i * 0.15) * (i % 2 ? -1 : 1); }
+        for (i = 0; i < blinkers.length; i++) blinkers[i].visible = Math.sin(t * 3 + i * 2.1) > -0.2;
+        for (i = 0; i < cars.length; i++) {
+          var cr = cars[i]; cr.pos += cr.speed; if (cr.pos > 90) cr.pos = -90; if (cr.pos < -90) cr.pos = 90;
+          if (cr.along) cr.m.position.set(cr.pos, 0.25, cr.lane); else cr.m.position.set(cr.lane, 0.25, cr.pos);
+        }
+        var arr = pg.attributes.position.array;
+        for (i = 0; i < pcount; i++) { arr[i * 3 + 1] += vel[i]; if (arr[i * 3 + 1] > 38) arr[i * 3 + 1] = 0; }
+        pg.attributes.position.needsUpdate = true;
+        beam.material.opacity = 0.17 + 0.07 * Math.sin(t * 2);
+      }
+      if (composer) composer.render(); else renderer.render(scene, camera);
     }
     loop();
   }
